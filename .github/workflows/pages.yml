@@ -23,13 +23,21 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
-      # Upload exactly one Pages artifact per fresh workflow run.\n      - name: Upload site artifact
-        uses: actions/upload-pages-artifact@v3
+
+      - name: Upload one uniquely named site artifact
+        uses: actions/upload-artifact@v4
         with:
-          path: .
           name: ascii-image-site
+          path: .
+          retention-days: 1
+          if-no-files-found: error
+          exclude: |
+            .git/**
+            .github/**
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
