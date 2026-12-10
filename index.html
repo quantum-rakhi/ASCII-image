@@ -108,6 +108,25 @@ function build(){
     scale:rand(.55,1.1),alpha:rand(.25,.65),hue:-12,phase:rand(0,TAU),kind:'stem'});
   }
  }
+ // A wide, tapered holographic wrapping cone beneath the blooms.
+ const wrapTop=.58*s,wrapBottom=2.62*s;
+ for(let i=0;i<3000;i++){
+  const v=Math.random(),a=rand(0,TAU),rad=(.10+.83*v)*s;
+  const x=Math.cos(a)*rad*(.9+.1*Math.sin(v*7)),y=wrapTop+v*(wrapBottom-wrapTop);
+  particles.push({x,y,z:Math.sin(a)*rad*.48,scale:rand(.45,1.15),alpha:rand(.2,.65),hue:-5,phase:rand(0,TAU),kind:'wrap'});
+ }
+ // Fine crossed luminous strands and a gathered ribbon at the neck.
+ for(let strand=0;strand<22;strand++){
+  for(let j=0;j<130;j++){
+   const v=j/130,rad=(.1+.83*v)*s;
+   const x=Math.sin(v*8+strand*.52)*rad*.8;
+   particles.push({x,y:wrapTop+v*(wrapBottom-wrapTop),z:.16*s,scale:rand(.5,1),alpha:.58,hue:2,phase:rand(0,TAU),kind:'ribbon'});
+  }
+ }
+ for(let i=0;i<600;i++){
+  const a=rand(0,TAU),r=rand(.06,.28)*s;
+  particles.push({x:Math.cos(a)*r,y:wrapTop+1.42*s+Math.sin(a)*.035*s,z:Math.sin(a)*r*.5,scale:rand(.5,1.2),alpha:.8,hue:5,phase:rand(0,TAU),kind:'bow'});
+ }
  // Fine floating motes around the flowers.
  for(let i=0;i<520;i++)stars.push({x:rand(-2.8,2.8)*s,y:rand(-2.8,2.8)*s,z:rand(-1,1),r:rand(.35,1.35),a:rand(.12,.6),p:rand(0,TAU)});
 }
@@ -124,7 +143,7 @@ function project(x,y,z,cx,cy,rotY,rotX,t){
  const yy=y*Math.cos(rotX)-zz*Math.sin(rotX);
  const z2=y*Math.sin(rotX)+zz*Math.cos(rotX);
  const camera=5.4,depth=camera-z2;
- const focal=Math.min(W,H)*.48;
+ const focal=Math.min(W,H)*1.12;
  const perspective=focal/Math.max(2.1,depth);
  return {x:cx+xx*perspective,y:cy+(yy+bob)*perspective,z:z2,perspective};
 }
@@ -135,7 +154,7 @@ function glow(x,y,r,rgba){
 }
 function draw(now){
  const t=now/1000,rotY=reduce?-.12:Math.sin(t*.24)*.24,rotX=reduce?-.2:-.2+Math.sin(t*.31)*.055;
- const cx=W/2,cy=H*.49;
+ const cx=W/2,cy=H*.455;
  ctx.fillStyle='#01050a';ctx.fillRect(0,0,W,H);
  const bg=ctx.createRadialGradient(cx,cy-40,2,cx,cy-40,Math.min(W,H)*.48);
  bg.addColorStop(0,'rgba(0,94,135,.20)');bg.addColorStop(.55,'rgba(0,35,55,.1)');bg.addColorStop(1,'rgba(0,0,0,0)');
@@ -154,7 +173,7 @@ function draw(now){
  visible.sort((a,b)=>a.q.z-b.q.z);
  ctx.globalCompositeOperation='lighter';
  // soft bloom behind the whole flower
- glow(cx,cy-115,Math.min(W,H)*.19,'rgba(0,178,255,.12)');
+ glow(cx,cy-125,Math.min(W,H)*.28,'rgba(0,178,255,.17)');
  for(const item of visible){
   const p=item.p,q=item.q;
   const pulse=reduce?1:.82+.18*Math.sin(t*2.1+p.phase);
@@ -163,7 +182,7 @@ function draw(now){
   if(p.kind==='inner')rgb='78,210,255';
   if(p.kind==='vein')rgb='148,235,255';
   if(p.kind==='core')rgb='207,250,255';
-  if(p.kind==='stem')rgb='32,137,196';
+  if(p.kind==='stem')rgb='32,137,196';\n  if(p.kind==='wrap'||p.kind==='ribbon'||p.kind==='bow')rgb='48,163,220';
   const alpha=p.alpha*(p.kind==='stem'?1:.78+.22*pulse);
   ctx.fillStyle='rgba('+rgb+','+alpha+')';
   ctx.beginPath();ctx.arc(q.x,q.y,radius,0,TAU);ctx.fill();
