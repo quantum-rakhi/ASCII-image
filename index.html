@@ -45,59 +45,132 @@ body{min-height:100svh;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 'use strict';
 const canvas=document.getElementById('art'),ctx=canvas.getContext('2d',{alpha:false});
 if(!ctx)return;
-let w=0,h=0,s=1,items=[],stars=[],start=performance.now(),raf=0;
-const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const rand=(a,b)=>a+Math.random()*(b-a);
-function point(x,y,r,a,type,phase=rand(0,6),delay=rand(0,1.3)){items.push({x,y,r,a,type,phase,delay});}
-function build(){
- items=[];stars=[];s=Math.min(w/430,h/760,1.2);
- // Ten distinct luminous petals, each made of tiny particles.
- for(let petal=0;petal<10;petal++){
-  const angle=petal*Math.PI*2/10-Math.PI/2,dx=Math.cos(angle),dy=Math.sin(angle);
-  const length=rand(78,112)*s,width=rand(23,34)*s;
-  for(let j=0;j<360;j++){
-   const t=Math.random(),side=rand(-1,1)*Math.sin(Math.PI*t)*width;
-   const x=dx*t*length-dy*side,y=(dy*t*length+dx*side)*.56;
-   point(x,y,rand(.5,1.65)*s,rand(.35,.95),'petal',rand(0,6),rand(0,1.1));
+let W=0,H=0,S=1,pts=[],stars=[],raf=0,t0=performance.now();
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const R=(a,b)=>a+Math.random()*(b-a);
+function add(x,y,z,size,alpha,type,phase=R(0,6.28)){pts.push({x,y,z,size,alpha,type,phase});}
+function flower(cx,cy,scale,seed){
+ // A luminous layered flower head: five broad, cupped, pointed petals with a fine particle rim.
+ const petals=5;
+ for(let layer=0;layer<3;layer++){
+  const count=petals+(layer===2?2:0),rot=seed+layer*.26;
+  for(let k=0;k<count;k++){
+   const a=rot+k*Math.PI*2/count;
+   const length=(layer===0?49:layer===1?38:27)*scale;
+   const width=(layer===0?23:layer===1?21:17)*scale;
+   for(let i=0;i<1050;i++){
+    const u=Math.random(),v=R(-1,1);
+    const side=v*Math.sin(Math.PI*u)*width;
+    const lift=Math.sin(Math.PI*u)*Math.max(0,1-Math.abs(v))*(layer===0?18:layer===1?22:26)*scale;
+    const along=u*length;
+    const x=cx+Math.cos(a)*along-Math.sin(a)*side;
+    const y=cy+Math.sin(a)*along*.54+Math.cos(a)*side*.54-lift;
+    add(x,y,R(-2,2),R(.42,1.35)*scale,R(.35,.92),'petal',R(0,6.28));
+   }
+   // Bright veins running from the flower heart to the petal tips.
+   for(let j=0;j<95;j++){
+    const u=j/95,side=Math.sin(Math.PI*u)*R(-1.2,1.2)*scale;
+    const x=cx+Math.cos(a)*u*length-Math.sin(a)*side;
+    const y=cy+Math.sin(a)*u*length*.54+Math.cos(a)*side*.54-Math.sin(Math.PI*u)*13*scale;
+    add(x,y,0,R(.45,.95)*scale,.72,'vein');
+   }
   }
  }
- // Bright petal veins and the flower's sparkling heart.
- for(let p=0;p<10;p++){
-  const a=p*Math.PI*2/10-Math.PI/2;
-  for(let j=0;j<55;j++){const t=j/55;point(Math.cos(a)*t*82*s,Math.sin(a)*t*82*s*.56,rand(.35,.9)*s,.7,'vein',rand(0,6),.2);}
+ // Stamen filaments and luminous pollen pearls.
+ for(let i=0;i<13;i++){
+  const a=i*2.399,rr=R(2,13)*scale;
+  const x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr*.5-9*scale;
+  add(x,y,4*scale,R(1.2,2.1)*scale,.98,'stamen');
  }
- for(let i=0;i<480;i++){const a=rand(0,Math.PI*2),r=Math.sqrt(Math.random())*155*s;point(Math.cos(a)*r,Math.sin(a)*r*.55,rand(.35,1.4)*s,rand(.18,.7),'dust',rand(0,6),rand(0,1.5));}
- // Long, tapering stems and a small ribbon-like wrap below the bloom.
- for(let i=0;i<950;i++){const t=Math.random(),side=rand(-1,1),x=side*(5+Math.pow(t,1.8)*45)*s,y=(t*230+5)*s;point(x,y,rand(.35,1.15)*s,rand(.2,.7),'stem',rand(0,6),rand(.3,1.5));}
- for(let i=0;i<230;i++)stars.push({x:rand(0,w),y:rand(0,h),r:rand(.3,1.3),a:rand(.12,.5),p:rand(0,6)});
 }
-function resize(){const d=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);ctx.setTransform(d,0,0,d,0,0);build();}
-function draw(now){
- const t=(now-start)/1000,cx=w/2,cy=h*.445;
- ctx.fillStyle='#02070b';ctx.fillRect(0,0,w,h);
- const bg=ctx.createRadialGradient(cx,cy,2,cx,cy,260*s);bg.addColorStop(0,'#06394b');bg.addColorStop(.5,'#031a25');bg.addColorStop(1,'#02070b');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
- for(const st of stars){const tw=reduced?1:.35+.65*Math.sin(t*1.6+st.p);ctx.fillStyle='rgba(140,230,255,'+(st.a*tw)+')';ctx.beginPath();ctx.arc(st.x,st.y,st.r,0,Math.PI*2);ctx.fill();}
- const reveal=reduced?1:Math.min(1,Math.max(0,(t-.35)/2.5));
- ctx.globalCompositeOperation='lighter';
- for(const p of items){
-  const phase=t*1.4+p.phase,tw=reduced?1:.45+.55*Math.sin(t*2.3+p.phase);
-  const sway=reduced?0:Math.sin(phase)*((p.type==='petal'?3.2:5)*s);
-  const breathing=(p.type==='petal'&&!reduced)?1+.12*Math.sin(t*1.55+p.phase*.12):1;
-  const turn=(p.type==='petal'||p.type==='vein')&&!reduced?Math.sin(t*.7)*.075:0;\n  const px=p.x*Math.cos(turn)-p.y*Math.sin(turn),py=p.x*Math.sin(turn)+p.y*Math.cos(turn);\n  const x=cx+px*reveal*breathing+sway,y=cy+py*reveal+(1-reveal)*(-75*s)+Math.cos(phase)*((p.type==='dust'?2:1)*s);
-  const color=p.type==='stem'?'74,203,245':p.type==='dust'?'110,231,255':p.type==='vein'?'180,248,255':'54,196,255';
-  const alpha=p.a*tw*(.12+.88*reveal);
-  ctx.fillStyle='rgba('+color+','+alpha+')';ctx.beginPath();ctx.arc(x,y,p.r*(.7+.35*tw),0,Math.PI*2);ctx.fill();
+function build(){
+ pts=[];stars=[];S=Math.min(W/430,H/760,1.12);
+ const cx=0,top=-112*S;
+ // Cluster of six overlapping flowers, matching the rounded bouquet silhouette.
+ flower(cx-45*S,top+6*S,.91*S,.2);
+ flower(cx+5*S,top-12*S,1.02*S,.65);
+ flower(cx+53*S,top+8*S,.9*S,1.1);
+ flower(cx-23*S,top+38*S,.78*S,.4);
+ flower(cx+29*S,top+40*S,.8*S,.9);
+ flower(cx+2*S,top+17*S,.86*S,1.6);
+ // Fine sparkling outline around the bouquet head.
+ for(let i=0;i<1250;i++){
+  const a=R(0,Math.PI*2),r=Math.sqrt(Math.random())*115*S;
+  add(cx+Math.cos(a)*r,top+Math.sin(a)*r*.55,R(-3,3),R(.35,1.25)*S,R(.2,.72),'mist');
  }
+ // Tapered translucent paper cone, represented by thousands of cyan wire-like points.
+ const coneTop=top+66*S,coneBottom=top+295*S;
+ for(let i=0;i<4800;i++){
+  const v=Math.random(),a=R(0,Math.PI*2);
+  const radius=(18+v*76)*S;
+  const x=Math.cos(a)*radius*(.88+.12*Math.sin(v*9));
+  const y=coneTop+v*(coneBottom-coneTop);
+  add(x,y,R(-2,2),R(.35,1.1)*S,R(.16,.58),'wrap');
+ }
+ // Diagonal crossing ribbons on the paper wrap.
+ for(let strand=0;strand<18;strand++){
+  const offset=(strand-8.5)*8*S;
+  for(let j=0;j<180;j++){
+   const v=j/180, y=coneTop+v*(coneBottom-coneTop);
+   const radius=(18+v*76)*S;
+   const x=Math.sin(v*8+strand*.55)*radius*.72+offset*(1-v);
+   add(x,y,2,R(.45,1.05)*S,.65,'ribbon');
+  }
+ }
+ // Gathered bow at the bottom of the cone.
+ const tieY=coneTop+176*S;
+ for(let side of [-1,1]){
+  for(let i=0;i<650;i++){
+   const u=Math.random(),v=R(-1,1);
+   add(side*(8+u*34)*S,tieY+v*(8+u*7)*S,R(0,2),R(.4,1.2)*S,.72,'bow');
+  }
+  for(let i=0;i<260;i++){
+   const u=Math.random();add(side*(7+u*18)*S,tieY+(u*54)*S,R(0,2),R(.4,1)*S,.62,'tail');
+  }
+ }
+ for(let i=0;i<360;i++)stars.push({x:R(-W/2,W/2),y:R(-H/2,H/2),r:R(.3,1.2),a:R(.12,.55),p:R(0,6.28)});
+}
+function resize(){
+ const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+ canvas.width=Math.round(W*d);canvas.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);build();
+}
+function draw(now){
+ const t=(now-t0)/1000,cx=W/2,cy=H*.455;
+ ctx.fillStyle='#010509';ctx.fillRect(0,0,W,H);
+ const halo=ctx.createRadialGradient(cx,cy-90*S,2,cx,cy-60*S,300*S);
+ halo.addColorStop(0,'rgba(0,105,150,.2)');halo.addColorStop(.55,'rgba(0,48,74,.09)');halo.addColorStop(1,'rgba(0,0,0,0)');
+ ctx.fillStyle=halo;ctx.fillRect(0,0,W,H);
+ for(const st of stars){const tw=reduced?1:.3+.7*(.5+.5*Math.sin(t*1.6+st.p));ctx.fillStyle='rgba(105,214,255,'+(st.a*tw)+')';ctx.beginPath();ctx.arc(cx+st.x,cy+st.y,st.r,0,6.283);ctx.fill();}
+ const appear=reduced?1:Math.min(1,Math.max(0,(t-.4)/4));
+ ctx.globalCompositeOperation='lighter';
+ for(const p of pts){
+  const pulse=reduced?1:1+.045*Math.sin(t*1.8+p.phase);
+  const sway=reduced?0:Math.sin(t*.65+p.phase)*((p.type==='petal'?1.8:.8)*S);
+  const x=cx+p.x*appear*pulse+sway,y=cy+p.y*appear+(1-appear)*(-125*S)+Math.cos(t*.7+p.phase)*.55*S;
+  const tw=reduced?1:.62+.38*Math.sin(t*2.3+p.phase);
+  let rgb='65,202,255';
+  if(p.type==='stamen')rgb='202,250,255';
+  else if(p.type==='wrap'||p.type==='ribbon'||p.type==='bow'||p.type==='tail')rgb='49,159,213';
+  else if(p.type==='mist')rgb='100,222,255';
+  else if(p.type==='vein')rgb='129,232,255';
+  const alpha=p.alpha*tw*(.12+.88*appear);
+  ctx.fillStyle='rgba('+rgb+','+alpha+')';ctx.beginPath();ctx.arc(x,y,p.size*(.72+.25*tw),0,6.283);ctx.fill();
+  if(p.type==='stamen'){
+   const g=ctx.createRadialGradient(x,y,0,x,y,7*S);g.addColorStop(0,'rgba(221,255,255,.95)');g.addColorStop(1,'rgba(0,190,255,0)');
+   ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,7*S,0,6.283);ctx.fill();
+  }
+ }
+ // Diffuse light behind the bouquet, like a luminous particle hologram.
+ const bloom=ctx.createRadialGradient(cx,cy-112*S,1,cx,cy-112*S,100*S);
+ bloom.addColorStop(0,'rgba(28,203,255,.2)');bloom.addColorStop(1,'rgba(0,120,255,0)');
+ ctx.fillStyle=bloom;ctx.fillRect(cx-110*S,cy-225*S,220*S,220*S);
  ctx.globalCompositeOperation='source-over';
- const pulse=reduced?1:1+.13*Math.sin(t*2.5),core=ctx.createRadialGradient(cx,cy,1,cx,cy,31*s*pulse);
- core.addColorStop(0,'#f4ffff');core.addColorStop(.18,'#83f0ff');core.addColorStop(1,'rgba(0,169,255,0)');
- ctx.fillStyle=core;ctx.beginPath();ctx.arc(cx,cy,31*s*pulse,0,Math.PI*2);ctx.fill();
- // A few orbiting fireflies keep the scene visibly alive after the bouquet blooms.
- if(!reduced){for(let i=0;i<24;i++){const a=t*.55+i*Math.PI/12,rad=(125+22*Math.sin(t*1.7+i*.8))*s,x=cx+Math.cos(a)*rad,y=cy+Math.sin(a)*rad*.58;const alpha=.25+.65*(.5+.5*Math.sin(t*3+i));ctx.fillStyle='rgba(122,235,255,'+alpha+')';ctx.beginPath();ctx.arc(x,y,(1.1+1.1*(.5+.5*Math.sin(t*2+i)))*s,0,Math.PI*2);ctx.fill();}}
  if(!reduced)raf=requestAnimationFrame(draw);
 }
-canvas.addEventListener('pointerdown',e=>{for(let i=0;i<65;i++){const a=rand(0,Math.PI*2),r=rand(5,95)*s;point(e.clientX-w/2+Math.cos(a)*r,e.clientY-h*.445+Math.sin(a)*r,rand(.7,2)*s,.9,'dust');}});
-window.addEventListener('resize',()=>{resize();if(reduced)draw(performance.now());},{passive:true});
+canvas.addEventListener('pointerdown',e=>{
+ for(let i=0;i<100;i++){const a=R(0,6.28),r=R(8,110)*S;add(e.clientX-W/2+Math.cos(a)*r,e.clientY-H*.455+Math.sin(a)*r,R(-2,2),R(.5,1.8)*S,.9,'mist');}
+});
+addEventListener('resize',()=>{resize();if(reduced)draw(performance.now());},{passive:true});
 resize();if(reduced)draw(performance.now());else raf=requestAnimationFrame(draw);
 })();
 </script>
