@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure Pages
         uses: actions/configure-pages@v5
-      - name: Upload site artifact
+      # Upload exactly one Pages artifact per fresh workflow run.\n      - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
